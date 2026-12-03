@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="520" viewBox="0 0 840 520" role="img" aria-labelledby="title description">
+  <title id="title">Sound into script</title>
+  <desc id="description">A mint waveform flows onto a folded sheet of paper and becomes a line of writing.</desc>
+  <defs>
+    <linearGradient id="ink" x2="0.85" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#213e53"/>
+      <stop offset="0.58" stop-color="#1a3447"/>
+      <stop offset="1" stop-color="#132638"/>
+    </linearGradient>
+    <radialGradient id="light" cx="48%" cy="38%" r="64%">
+      <stop stop-color="#568487" stop-opacity="0.42"/>
+      <stop offset="1" stop-color="#568487" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="paper" x2="0.7" y2="1">
+      <stop stop-color="#fffcf1"/>
+      <stop offset="0.62" stop-color="#eff1e6"/>
+      <stop offset="1" stop-color="#cfded9"/>
+    </linearGradient>
+    <linearGradient id="signal" x1="215" y1="0" x2="417" y2="0" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#82cdc2"/>
+      <stop offset="0.56" stop-color="#ccf3de"/>
+      <stop offset="1" stop-color="#a8e1d4"/>
+    </linearGradient>
+    <linearGradient id="writing" x1="418" y1="0" x2="502" y2="0" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#a8e1d4"/>
+      <stop offset="0.32" stop-color="#8dcfc1"/>
+      <stop offset="0.8" stop-color="#376675"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="840" height="520" fill="url(#ink)"/>
+  <rect width="840" height="520" fill="url(#light)"/>
+  <g fill="none" stroke="#a9dad5" stroke-width="1.5" opacity="0.16">
+    <path d="M-12 256C55 256 73 188 130 188s76 58 135 58h139"/>
+    <path d="M-12 267c59 0 94-48 141-48s72 35 128 35h102"/>
+    <path d="M-12 278c66 0 95-28 138-28s68 13 118 13h68"/>
+    <path d="M594 211h73c63 0 105-17 185-17m-258 31h84c54 0 105-8 174-8m-258 22h258"/>
+  </g>
+
+  <g transform="rotate(4 516 231)">
+    <path d="M455 114h84l52 52v160a15 15 0 0 1-15 15H455a15 15 0 0 1-15-15V129a15 15 0 0 1 15-15Z"
+          fill="#0b1c2b" opacity="0.32" transform="translate(3 9)"/>
+    <path d="M455 114h84l52 52v160a15 15 0 0 1-15 15H455a15 15 0 0 1-15-15V129a15 15 0 0 1 15-15Z"
+          fill="url(#paper)"/>
+    <path d="m539 114 52 52h-39a13 13 0 0 1-13-13Z" fill="#b3cdc8"/>
+    <path d="M464 241h99m-99 22h85m-85 22h55" fill="none" stroke="#93aca9" stroke-width="6" stroke-linecap="round"/>
+  </g>
+
+  <path d="M218 226v10m18-22v34m18-53v72m18-89v106m18-84v62m18-110v158m18-132v106m18-86v66m18-89v112m18-92v72m18-55v38m18-24v10"
+        fill="none" stroke="url(#signal)" stroke-width="10" stroke-linecap="round"/>
+  <path d="M416 231c23 0 29-20 54-19l82 5" fill="none" stroke="url(#writing)" stroke-width="8" stroke-linecap="round"/>
+</svg>

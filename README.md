@@ -2,7 +2,13 @@
 
 Transcribe recordings on your Mac, including `.m4a` files exported from Apple Voice Memos. Choose `Meeting.m4a` and the app saves `Meeting.txt` beside it without overwriting existing files.
 
-On first launch, the app downloads [Stirae-AI’s multilingual Whisper model](https://github.com/Stirae-AI/stirae-model-artifacts/releases/tag/whisper-80da2d8b) (488 MB). After that, [whisper.cpp](https://github.com/ggml-org/whisper.cpp) transcribes offline. Your audio stays on your Mac.
+If the [Whisper model](https://github.com/Stirae-AI/stirae-model-artifacts/releases/tag/whisper-80da2d8b) is missing or damaged, the app asks before downloading it (488 MB). Once verified, setup is skipped on future launches. [whisper.cpp](https://github.com/ggml-org/whisper.cpp) transcribes offline; your audio stays on your Mac.
+
+Click **Transcribe Audio File** to choose a recording and see its transcription progress. When the text is saved, a separate window lets you **Show in Finder** or **Transcribe Another File**.
+
+## Install
+
+Download the Mac app from [GitHub Releases](https://github.com/Stirae-AI/plain-transcript/releases), unzip it, and move **Plain Transcript** to Applications. It requires macOS 26 or later.
 
 ## Build and run
 

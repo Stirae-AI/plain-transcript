@@ -3,6 +3,7 @@ import Foundation
 
 final class AudioReader {
     static let sampleRate = 16_000
+    let totalSamples: Double
     private let file: ExtAudioFileRef
     private let channels: Int
 
@@ -17,6 +18,14 @@ final class AudioReader {
             ExtAudioFileDispose(opened)
             throw DecodeError(status: inspected)
         }
+        var frames: Int64 = 0
+        size = UInt32(MemoryLayout.size(ofValue: frames))
+        let measured = ExtAudioFileGetProperty(opened, kExtAudioFileProperty_FileLengthFrames, &size, &frames)
+        guard measured == noErr, source.mSampleRate > 0, frames >= 0 else {
+            ExtAudioFileDispose(opened)
+            throw DecodeError(status: measured == noErr ? kAudioFileInvalidFileError : measured)
+        }
+        totalSamples = Double(frames) * Double(Self.sampleRate) / source.mSampleRate
         let stride = UInt32(MemoryLayout<Float>.size) * source.mChannelsPerFrame
         var format = AudioStreamBasicDescription(
             mSampleRate: Double(Self.sampleRate), mFormatID: kAudioFormatLinearPCM,

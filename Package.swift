@@ -15,8 +15,9 @@ let package = Package(
         .executableTarget(
             name: "PlainTranscript",
             dependencies: ["TranscriptKit"],
+            resources: [.embedInCode("Artwork/TranscriptCover.svg")],
             linkerSettings: [.unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks"])]
         ),
-        .testTarget(name: "TranscriptKitTests", dependencies: ["TranscriptKit"]),
+        .testTarget(name: "TranscriptKitTests", dependencies: ["TranscriptKit", "PlainTranscript"]),
     ]
 )

@@ -1,4 +1,7 @@
+import AppKit
+import OSLog
 import SwiftUI
+import UniformTypeIdentifiers
 
 @main
 struct PlainTranscriptApp: App {
@@ -7,100 +10,136 @@ struct PlainTranscriptApp: App {
     var body: some Scene {
         Window("Plain Transcript", id: "main") {
             TranscriptView(workspace: workspace)
-                .task { workspace.launch() }
+                .task { await workspace.launch() }
         }
         .windowResizability(.contentSize)
-        .commands {
-            CommandGroup(replacing: .newItem) {
-                Button("New Transcript…") { workspace.choose(.audio) }
-                    .keyboardShortcut("n")
-                Button("Open Transcript…") { workspace.choose(.text) }
-                    .keyboardShortcut("o")
+
+        WindowGroup("Transcript Saved", id: "result", for: URL.self) { $output in
+            if let output {
+                ResultView(output: output, workspace: workspace)
             }
         }
+        .defaultLaunchBehavior(.suppressed)
+        .restorationBehavior(.disabled)
+        .windowResizability(.contentSize)
+        .commandsRemoved()
     }
 }
 
 private struct TranscriptView: View {
-    let workspace: Workspace
+    @Bindable var workspace: Workspace
+    @Environment(\.openWindow) private var openWindow
+
+    private static let cover: NSImage? = {
+        let image = NSImage(data: Data(PackageResources.TranscriptCover_svg))
+        if image == nil { Logger().error("Could not decode the embedded transcript cover.") }
+        return image
+    }()
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 22) {
-            VStack(alignment: .leading, spacing: 10) {
-                status
-                if let queued = workspace.queuedAudio {
-                    Text("Up next: \(queued.lastPathComponent)")
-                        .font(.caption).foregroundStyle(.secondary)
-                        .lineLimit(1).truncationMode(.middle)
-                }
-            }
-            .frame(maxWidth: .infinity, minHeight: 84, alignment: .leading)
-            .accessibilityElement(children: .contain)
-
-            HStack(spacing: 10) {
-                Button("New Transcript…") { workspace.choose(.audio) }
+        let showsCover = workspace.phase == .checking || workspace.canChooseAudio
+        VStack(spacing: 14) {
+            switch workspace.phase {
+            case .checking, .deferred, .ready:
+                Button("Transcribe Audio File") { workspace.chooseAudio() }
                     .buttonStyle(.glassProminent)
-                    .help("Choose a recording. Selecting one replaces any transcription in progress.")
-                Button("Open Transcript…") { workspace.choose(.text) }
-                    .buttonStyle(.glass)
-                    .help("Open a saved text file in your default text editor.")
+                    .keyboardShortcut("o")
+                    .disabled(!workspace.canChooseAudio)
+            case .needsConsent:
+                Text("Download Whisper?").font(.title2.weight(.semibold))
+                Text("Plain Transcript needs a one-time 488 MB model download. Your recordings stay on this Mac.")
+                    .multilineTextAlignment(.center).foregroundStyle(.secondary)
+                HStack {
+                    Button("Not Now") { workspace.notNow() }.buttonStyle(.glass)
+                    Button("Download") { Task { await workspace.approveDownload() } }
+                        .buttonStyle(.glassProminent)
+                }
+            case .downloading(let progress):
+                Text("Downloading Whisper").font(.headline)
+                if let progress {
+                    ProgressView(progress).progressViewStyle(.linear)
+                } else {
+                    ProgressView().accessibilityLabel("Starting download")
+                }
+            case .verifying:
+                ProgressView("Verifying the download…")
+            case .loading(let audio):
+                ProgressView("Opening \(audio.lastPathComponent)…")
+            case .transcribing(let audio, let progress):
+                Text("Transcribing \(audio.lastPathComponent)").font(.headline)
+                    .lineLimit(1).truncationMode(.middle)
+                ProgressView(progress).progressViewStyle(.linear).accessibilityLabel("Transcription progress")
             }
-            .controlSize(.large)
         }
+        .controlSize(.large)
         .padding(28)
-        .frame(width: 460, alignment: .leading)
-        .alert("Couldn’t open the transcript", isPresented: Binding(
-            get: { workspace.openError != nil },
-            set: { if !$0 { workspace.openError = nil } }
+        .frame(width: 420, height: showsCover ? 260 : nil, alignment: .bottom)
+        .background {
+            if showsCover {
+                Color(nsColor: .windowBackgroundColor)
+                    .overlay {
+                        if let cover = Self.cover {
+                            Image(nsImage: cover).resizable().scaledToFill()
+                        }
+                    }
+                    .clipped()
+                    .contentShape(Rectangle())
+                    .gesture(WindowDragGesture())
+                    .allowsWindowActivationEvents()
+                    .accessibilityHidden(true)
+            }
+        }
+        .fileImporter(isPresented: $workspace.isChoosingAudio, allowedContentTypes: [.mpeg4Audio, .audio]) { result in
+            switch result {
+            case .success(let audio):
+                Task {
+                    if let output = await workspace.transcribe(audio) {
+                        openWindow(id: "result", value: output)
+                    }
+                }
+            case .failure(let error as CocoaError) where error.code == .userCancelled:
+                break
+            case .failure(let error):
+                workspace.errorMessage = error.localizedDescription
+            }
+        }
+        .alert("Plain Transcript", isPresented: Binding(
+            get: { workspace.errorMessage != nil },
+            set: { if !$0 { workspace.errorMessage = nil } }
         )) {
-            Button("OK") { workspace.openError = nil }
+            Button("OK") {}
         } message: {
-            Text(workspace.openError ?? "")
+            Text(workspace.errorMessage ?? "")
         }
     }
+}
 
-    @ViewBuilder private var status: some View {
-        switch workspace.phase {
-        case .checking:
-            heading("Getting ready", icon: "waveform")
-            detail("Checking the Whisper model on this Mac.")
-        case .downloading(let progress):
-            heading("Setting up this Mac", icon: "arrow.down.circle")
-            detail("Downloading Whisper (488 MB). After setup, no internet connection is needed.")
-            ProgressView(progress).progressViewStyle(.linear).accessibilityLabel("Model download")
-        case .verifying:
-            heading("Checking the download", icon: "checkmark.shield")
-            detail("Verifying the model before opening your recording.")
-        case .ready:
-            heading("Audio to text", icon: "waveform")
-            detail("Choose a recording or Voice Memo. Its text will be saved in the same folder.")
-        case .transcribing(let audio):
-            heading("Transcribing…", icon: "waveform")
-            detail(audio.lastPathComponent).lineLimit(1).truncationMode(.middle)
-            ProgressView().progressViewStyle(.linear).accessibilityLabel("Transcribing audio")
-        case .saved(let output):
-            heading("Transcript saved", icon: "text.document")
-            Button(output.lastPathComponent) { workspace.openText(output) }
-                .buttonStyle(.link).lineLimit(1).truncationMode(.middle)
-                .help("Open \(output.path)")
-            detail("Saved beside your recording.")
-        case .setupFailed(let message):
-            heading("Setup couldn’t finish", icon: "arrow.down.circle")
-            detail(message)
-            Button("Retry Setup") { workspace.prepare() }.buttonStyle(.link)
-        case .failed(let message):
-            heading("Transcription couldn’t finish", icon: "waveform")
-            detail(message)
+private struct ResultView: View {
+    let output: URL
+    let workspace: Workspace
+    @Environment(\.openWindow) private var openWindow
+    @Environment(\.dismissWindow) private var dismissWindow
+
+    var body: some View {
+        VStack(spacing: 12) {
+            Label("Transcript saved", systemImage: "checkmark.circle")
+                .font(.title2.weight(.semibold)).accessibilityAddTraits(.isHeader)
+            Text(output.lastPathComponent).foregroundStyle(.secondary)
+                .lineLimit(2).truncationMode(.middle).textSelection(.enabled)
+            HStack {
+                Button("Transcribe Another File") {
+                    openWindow(id: "main")
+                    dismissWindow(id: "result", value: output)
+                    workspace.chooseAudio()
+                }
+                .buttonStyle(.glassProminent).disabled(!workspace.canChooseAudio)
+                Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([output]) }
+                    .buttonStyle(.glass)
+            }
+            .padding(.top, 4)
         }
-    }
-
-    private func heading(_ title: LocalizedStringKey, icon: String) -> some View {
-        Label(title, systemImage: icon)
-            .font(.title2.weight(.semibold))
-            .accessibilityAddTraits(.isHeader)
-    }
-
-    private func detail(_ text: String) -> some View {
-        Text(text).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        .controlSize(.large)
+        .padding(28)
+        .frame(width: 440)
     }
 }

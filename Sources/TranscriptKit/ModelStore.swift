@@ -60,10 +60,13 @@ public actor ModelStore {
 
     private var destination: URL { directory.appending(component: asset.remote.lastPathComponent) }
 
-    public func prepare(report: @escaping @Sendable (ModelProgress) -> Void) async throws -> URL {
-        if FileManager.default.fileExists(atPath: destination.path), try asset.matches(destination) {
-            return destination
-        }
+    public func installedModel() throws -> URL? {
+        guard FileManager.default.fileExists(atPath: destination.path), try asset.matches(destination) else { return nil }
+        return destination
+    }
+
+    public func download(report: @escaping @Sendable (ModelProgress) -> Void) async throws -> URL {
+        if let installed = try installedModel() { return installed }
         let session = URLSession(configuration: .ephemeral, delegate: DownloadMeter(report: report), delegateQueue: nil)
         defer { session.finishTasksAndInvalidate() }
         let (download, response) = try await session.download(from: asset.remote)
