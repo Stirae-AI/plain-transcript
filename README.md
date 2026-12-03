@@ -10,6 +10,8 @@ Click **Transcribe Audio File** to choose a recording and see its transcription 
 
 Download the Mac app from [GitHub Releases](https://github.com/Stirae-AI/plain-transcript/releases), unzip it, and move **Plain Transcript** to Applications. It requires macOS 26 or later.
 
+Version 1.0.0 is not Developer ID–signed or notarized by Apple, so Gatekeeper may block it. You can also build from source.
+
 ## Build and run
 
 Requires macOS 26 or later and Xcode 26 or later with Swift 6.2+.
