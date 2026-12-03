@@ -1,0 +1,16 @@
+{
+  "fill": {
+    "linear-gradient": [
+      "display-p3:0.215,0.360,0.490,1.000",
+      "display-p3:0.090,0.180,0.275,1.000"
+    ]
+  },
+  "groups": [{
+    "layers": [{
+      "name": "Audio to text",
+      "image-name": "Mark.svg",
+      "glass": false
+    }]
+  }],
+  "supported-platforms": { "squares": ["macOS"] }
+}

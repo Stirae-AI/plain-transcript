@@ -1,0 +1,22 @@
+// swift-tools-version: 6.2
+import PackageDescription
+
+let package = Package(
+    name: "PlainTranscript",
+    platforms: [.macOS(.v26)],
+    products: [.executable(name: "PlainTranscript", targets: ["PlainTranscript"])],
+    targets: [
+        .binaryTarget(
+            name: "whisper",
+            url: "https://github.com/ggml-org/whisper.cpp/releases/download/b5907/whisper-b5907-xcframework.zip",
+            checksum: "2482ad38f3c8f25a0521d284c9ad3e5838aaa812f57c936f32624b9b7b1bc36c"
+        ),
+        .target(name: "TranscriptKit", dependencies: ["whisper"]),
+        .executableTarget(
+            name: "PlainTranscript",
+            dependencies: ["TranscriptKit"],
+            linkerSettings: [.unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks"])]
+        ),
+        .testTarget(name: "TranscriptKitTests", dependencies: ["TranscriptKit"]),
+    ]
+)
